@@ -1,575 +1,176 @@
-// =========================================
-// FLASH CARDS - DALTONISMO
-// SCRIPT.JS
-// =========================================
+const corpo = document.body;
+const botaoTema = document.querySelector("#botaoTema");
+const botaoMenu = document.querySelector("#botaoMenu");
+const menu = document.querySelector("#menu");
+const botoesAbas = document.querySelectorAll(".aba");
+const imagemExemplo = document.querySelector("#imagemExemplo");
+const imagemUsuario = document.querySelector("#imagemUsuario");
+const arquivoImagem = document.querySelector("#arquivoImagem");
+const botaoImagem = document.querySelector("#botaoImagem");
+const intensidade = document.querySelector("#intensidade");
+const valorIntensidade = document.querySelector("#valorIntensidade");
+const cards = document.querySelectorAll(".virar-card");
+const recursos = document.querySelectorAll(".recurso-card");
+const tituloRecurso = document.querySelector("#tituloRecurso");
+const textoRecurso = document.querySelector("#textoRecurso");
+const demoRecurso = document.querySelector("#demoRecurso");
 
+let tamanhoFonte = 16;
+let filtroAtual = "normal";
 
-// =========================================
-// ESPERAR O HTML CARREGAR
-// =========================================
+const dicasRecursos = {
+  celular: {
+    titulo: "Filtros do celular",
+    texto: "No Android ou iPhone, procure nas configurações por Acessibilidade e depois por filtros ou correção de cor.",
+    classe: "",
+  },
+  camera: {
+    titulo: "Câmera e aplicativos",
+    texto: "Aponte a câmera para um objeto e use aplicativos que identificam ou aproximam o nome da cor.",
+    classe: "demo-camera",
+  },
+  lentes: {
+    titulo: "Lentes com filtros",
+    texto: "Algumas lentes podem melhorar o contraste entre cores, mas não funcionam igual para todas as pessoas e não curam o daltonismo.",
+    classe: "demo-lentes",
+  },
+  contraste: {
+    titulo: "Contraste e brilho",
+    texto: "Compare texto escuro em fundo claro ou texto claro em fundo escuro. O importante é deixar a leitura confortável.",
+    classe: "demo-contraste",
+  },
+  padroes: {
+    titulo: "Padrões além da cor",
+    texto: "Use símbolos, letras, texturas e rótulos. Assim a informação não depende apenas da cor.",
+    classe: "demo-padroes",
+  },
+};
 
-document.addEventListener("DOMContentLoaded", function () {
+botaoTema.addEventListener("click", () => {
+  corpo.classList.toggle("tema-escuro");
+  botaoTema.textContent = corpo.classList.contains("tema-escuro") ? "☀" : "☾";
+});
 
+botaoMenu.addEventListener("click", (evento) => {
+  evento.stopPropagation();
+  menu.classList.toggle("aberto");
+});
 
-    // =====================================
-    // ELEMENTOS DO HTML
-    // =====================================
+menu.addEventListener("click", (evento) => {
+  evento.stopPropagation();
+});
 
-    const cards = document.querySelectorAll(".card");
+botaoImagem.addEventListener("click", () => {
+  arquivoImagem.click();
+});
 
-    const btnTema = document.getElementById("tema");
+arquivoImagem.addEventListener("change", () => {
+  const arquivo = arquivoImagem.files[0];
 
-    const btnFonte = document.getElementById("fonte");
+  if (arquivo) {
+    imagemUsuario.src = URL.createObjectURL(arquivo);
+    imagemExemplo.classList.add("com-imagem");
+  }
+});
 
-    const btnResetar = document.getElementById("resetar");
+document.querySelector("#aumentarFonte").addEventListener("click", () => {
+  if (tamanhoFonte < 20) {
+    tamanhoFonte++;
+    document.documentElement.style.setProperty("--tamanho-fonte", tamanhoFonte + "px");
+  }
+});
 
-    const seletor = document.getElementById(
-        "modoDaltonismo"
-    );
+document.querySelector("#diminuirFonte").addEventListener("click", () => {
+  if (tamanhoFonte > 14) {
+    tamanhoFonte--;
+    document.documentElement.style.setProperty("--tamanho-fonte", tamanhoFonte + "px");
+  }
+});
 
+botoesAbas.forEach((botao) => {
+  botao.addEventListener("click", () => {
+    botoesAbas.forEach((aba) => aba.classList.remove("ativa"));
+    botao.classList.add("ativa");
 
-    // =====================================
-    // VERIFICAR SE OS ELEMENTOS EXISTEM
-    // =====================================
+    const temImagem = imagemExemplo.classList.contains("com-imagem");
+    imagemExemplo.className = temImagem ? "imagem-exemplo com-imagem" : "imagem-exemplo";
+    filtroAtual = botao.dataset.filtro;
+    imagemExemplo.classList.add(filtroAtual);
+    aplicarIntensidade();
+  });
+});
 
-    if (!btnTema || !btnFonte || !btnResetar || !seletor) {
+intensidade.addEventListener("input", () => {
+  valorIntensidade.textContent = intensidade.value + "%";
+  aplicarIntensidade();
+});
 
-        console.error(
-            "Erro: algum botão ou seletor não foi encontrado."
-        );
+function aplicarIntensidade() {
+  const valor = intensidade.value / 100;
 
-        return;
+  if (filtroAtual === "normal") {
+    imagemExemplo.style.filter = "none";
+  }
 
+  if (filtroAtual === "protanopia") {
+    imagemExemplo.style.filter = `sepia(${0.45 * valor}) saturate(${1 - 0.35 * valor}) hue-rotate(${-35 * valor}deg)`;
+  }
+
+  if (filtroAtual === "deuteranopia") {
+    imagemExemplo.style.filter = `sepia(${0.35 * valor}) saturate(${1 - 0.45 * valor}) hue-rotate(${20 * valor}deg)`;
+  }
+
+  if (filtroAtual === "tritanopia") {
+    imagemExemplo.style.filter = `sepia(${0.25 * valor}) saturate(${1 + 0.2 * valor}) hue-rotate(${140 * valor}deg)`;
+  }
+
+  if (filtroAtual === "acromatopsia") {
+    imagemExemplo.style.filter = `grayscale(${valor})`;
+  }
+}
+
+cards.forEach((card) => {
+  card.addEventListener("click", (evento) => {
+    evento.stopPropagation();
+    card.classList.toggle("virado");
+  });
+
+  card.addEventListener("keydown", (evento) => {
+    if (evento.key === "Enter" || evento.key === " ") {
+      evento.preventDefault();
+      card.classList.toggle("virado");
     }
+  });
+});
 
+function mostrarRecurso(card) {
+  const dica = dicasRecursos[card.dataset.recurso];
 
-    // =====================================
-    // MODOS DISPONÍVEIS
-    // =====================================
+  recursos.forEach((recurso) => recurso.classList.remove("ativo"));
+  card.classList.add("ativo");
 
-    const modos = [
-        "protanopia",
-        "deuteranopia",
-        "tritanopia",
-        "acromatopsia"
-    ];
+  tituloRecurso.textContent = dica.titulo;
+  textoRecurso.textContent = dica.texto;
+  demoRecurso.className = "demonstracao-recurso " + dica.classe;
+}
 
+recursos.forEach((card) => {
+  card.addEventListener("click", () => {
+    mostrarRecurso(card);
+  });
 
-    // =====================================
-    // VARIÁVEL DA FONTE
-    // =====================================
-
-    let fonteGrande = false;
-
-
-    // =====================================
-    // FUNÇÃO PARA VIRAR UM CARD
-    // =====================================
-
-    function virarCard(card) {
-
-        card.classList.toggle("flip");
-
+  card.addEventListener("keydown", (evento) => {
+    if (evento.key === "Enter" || evento.key === " ") {
+      evento.preventDefault();
+      mostrarRecurso(card);
     }
-
-
-    // =====================================
-    // CLIQUE NOS CARDS
-    // =====================================
-
-    cards.forEach(function (card) {
-
-        card.addEventListener("click", function () {
-
-            virarCard(card);
-
-        });
-
-
-        // Permitir utilização pelo teclado
-
-        card.setAttribute(
-            "tabindex",
-            "0"
-        );
-
-        card.setAttribute(
-            "role",
-            "button"
-        );
-
-
-        card.addEventListener(
-            "keydown",
-            function (evento) {
-
-                if (
-                    evento.key === "Enter" ||
-                    evento.key === " "
-                ) {
-
-                    evento.preventDefault();
-
-                    virarCard(card);
-
-                }
-
-            }
-        );
-
-    });
-
-
-    // =====================================
-    // TEMA ESCURO
-    // =====================================
-
-    btnTema.addEventListener(
-        "click",
-        function () {
-
-            document.body.classList.toggle(
-                "dark"
-            );
-
-
-            salvarPreferencias();
-
-            atualizarTextoTema();
-
-        }
-    );
-
-
-    // =====================================
-    // ATUALIZAR TEXTO DO BOTÃO TEMA
-    // =====================================
-
-    function atualizarTextoTema() {
-
-        const temaAtivo =
-            document.body.classList.contains("dark");
-
-
-        if (temaAtivo) {
-
-            btnTema.textContent =
-                "☀️ Tema claro";
-
-        } else {
-
-            btnTema.textContent =
-                "🌙 Tema escuro";
-
-        }
-
-    }
-
-
-    // =====================================
-    // AUMENTAR FONTE
-    // =====================================
-
-    btnFonte.addEventListener(
-        "click",
-        function () {
-
-            fonteGrande = !fonteGrande;
-
-
-            document.body.classList.toggle(
-                "fonte-grande",
-                fonteGrande
-            );
-
-
-            salvarPreferencias();
-
-            atualizarTextoFonte();
-
-        }
-    );
-
-
-    // =====================================
-    // ATUALIZAR TEXTO DO BOTÃO FONTE
-    // =====================================
-
-    function atualizarTextoFonte() {
-
-        if (fonteGrande) {
-
-            btnFonte.textContent =
-                "🔡 Fonte normal";
-
-        } else {
-
-            btnFonte.textContent =
-                "🔠 Aumentar fonte";
-
-        }
-
-    }
-
-
-    // =====================================
-    // MUDAR MODO DE DALTONISMO
-    // =====================================
-
-    seletor.addEventListener(
-        "change",
-        function () {
-
-            aplicarModoDaltonismo(
-                seletor.value
-            );
-
-
-            salvarPreferencias();
-
-        }
-    );
-
-
-    // =====================================
-    // APLICAR MODO
-    // =====================================
-
-    function aplicarModoDaltonismo(modo) {
-
-
-        // Remover todos os modos anteriores
-
-        modos.forEach(function (classe) {
-
-            document.body.classList.remove(
-                classe
-            );
-
-        });
-
-
-        // Se não for normal,
-        // adicionar o modo escolhido
-
-        if (
-            modo !== "normal" &&
-            modos.includes(modo)
-        ) {
-
-            document.body.classList.add(
-                modo
-            );
-
-        }
-
-    }
-
-
-    // =====================================
-    // BOTÃO RESETAR
-    // =====================================
-
-    btnResetar.addEventListener(
-        "click",
-        function () {
-
-
-            // -------------------------------
-            // Remover tema escuro
-            // -------------------------------
-
-            document.body.classList.remove(
-                "dark"
-            );
-
-
-            // -------------------------------
-            // Remover fonte grande
-            // -------------------------------
-
-            document.body.classList.remove(
-                "fonte-grande"
-            );
-
-
-            // -------------------------------
-            // Remover modo de daltonismo
-            // -------------------------------
-
-            modos.forEach(function (classe) {
-
-                document.body.classList.remove(
-                    classe
-                );
-
-            });
-
-
-            // -------------------------------
-            // Fechar todos os cards
-            // -------------------------------
-
-            cards.forEach(function (card) {
-
-                card.classList.remove(
-                    "flip"
-                );
-
-            });
-
-
-            // -------------------------------
-            // Voltar valores ao padrão
-            // -------------------------------
-
-            fonteGrande = false;
-
-            seletor.value = "normal";
-
-
-            // -------------------------------
-            // Atualizar botões
-            // -------------------------------
-
-            atualizarTextoTema();
-
-            atualizarTextoFonte();
-
-
-            // -------------------------------
-            // Apagar configurações
-            // -------------------------------
-
-            localStorage.removeItem(
-                "tema"
-            );
-
-            localStorage.removeItem(
-                "fonte"
-            );
-
-            localStorage.removeItem(
-                "modo"
-            );
-
-
-            console.log(
-                "Configurações resetadas."
-            );
-
-        }
-    );
-
-
-    // =====================================
-    // SALVAR PREFERÊNCIAS
-    // =====================================
-
-    function salvarPreferencias() {
-
-
-        // -------------------------------
-        // Tema
-        // -------------------------------
-
-        localStorage.setItem(
-            "tema",
-            document.body.classList.contains(
-                "dark"
-            )
-        );
-
-
-        // -------------------------------
-        // Fonte
-        // -------------------------------
-
-        localStorage.setItem(
-            "fonte",
-            document.body.classList.contains(
-                "fonte-grande"
-            )
-        );
-
-
-        // -------------------------------
-        // Modo
-        // -------------------------------
-
-        localStorage.setItem(
-            "modo",
-            seletor.value
-        );
-
-    }
-
-
-    // =====================================
-    // CARREGAR PREFERÊNCIAS
-    // =====================================
-
-    function carregarPreferencias() {
-
-
-        // =================================
-        // TEMA
-        // =================================
-
-        const temaSalvo =
-            localStorage.getItem("tema");
-
-
-        if (temaSalvo === "true") {
-
-            document.body.classList.add(
-                "dark"
-            );
-
-        }
-
-
-        // =================================
-        // FONTE
-        // =================================
-
-        const fonteSalva =
-            localStorage.getItem("fonte");
-
-
-        if (fonteSalva === "true") {
-
-            document.body.classList.add(
-                "fonte-grande"
-            );
-
-            fonteGrande = true;
-
-        }
-
-
-        // =================================
-        // MODO DALTONISMO
-        // =================================
-
-        const modoSalvo =
-            localStorage.getItem("modo");
-
-
-        if (
-            modoSalvo &&
-            (
-                modoSalvo === "normal" ||
-                modos.includes(modoSalvo)
-            )
-        ) {
-
-            seletor.value =
-                modoSalvo;
-
-
-            aplicarModoDaltonismo(
-                modoSalvo
-            );
-
-        }
-
-
-        // =================================
-        // ATUALIZAR BOTÕES
-        // =================================
-
-        atualizarTextoTema();
-
-        atualizarTextoFonte();
-
-    }
-
-
-    // =====================================
-    // ATALHOS DO TECLADO
-    // =====================================
-
-    document.addEventListener(
-        "keydown",
-        function (evento) {
-
-
-            // Verificar qual elemento está selecionado
-
-            const elemento =
-                document.activeElement;
-
-
-            // Não executar os atalhos enquanto
-            // o usuário estiver utilizando o select
-
-            if (
-                elemento.tagName === "INPUT" ||
-                elemento.tagName === "TEXTAREA" ||
-                elemento.tagName === "SELECT"
-            ) {
-
-                return;
-
-            }
-
-
-            // Converter para minúsculo
-
-            const tecla =
-                evento.key.toLowerCase();
-
-
-            // =================================
-            // T = TEMA
-            // =================================
-
-            if (tecla === "t") {
-
-                btnTema.click();
-
-            }
-
-
-            // =================================
-            // F = FONTE
-            // =================================
-
-            if (tecla === "f") {
-
-                btnFonte.click();
-
-            }
-
-
-            // =================================
-            // R = RESETAR
-            // =================================
-
-            if (tecla === "r") {
-
-                btnResetar.click();
-
-            }
-
-        }
-    );
-
-
-    // =====================================
-    // INICIALIZAR
-    // =====================================
-
-    carregarPreferencias();
-
-
-    // =====================================
-    // MENSAGEM NO CONSOLE
-    // =====================================
-
-    console.log(
-        "✅ Projeto Daltonismo carregado com sucesso!"
-    );
-
+  });
+});
+
+document.addEventListener("click", () => {
+  menu.classList.remove("aberto");
+
+  cards.forEach((card) => {
+    card.classList.remove("virado");
+  });
 });
